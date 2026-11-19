@@ -1,0 +1,3 @@
+[submodule "cfec"]
+	path = cfec
+	url = https://github.com/sq8vps/cfec.git

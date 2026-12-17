@@ -46,7 +46,7 @@ struct RdftMod
     } mod[RDFT_SC_COUNT];
     size_t samplesPerSymbol; /**< Samples per symbol */
     size_t decimation; /**< Decimation factor = sample rate / RDFT_MOD_SHAPE_SAMPLE_RATE */
-
+    float shift; /**< Symbol sample shift between subcarriers */
     size_t sampleIndex; /**< Sample index within a symbol */
     float shape[]; /**< Pulse shaping tables */
 };
@@ -180,8 +180,8 @@ static float PskModulate(struct PskMod *mod, float phase)
             At this point we are generating a quadrature baseband PSK modulation at RDFT_MOD_SHAPE_SAMPLE_RATE (2205 Hz).
             The -50 dB point of the RDFT modulation is at about 800 Hz, so this should be enough sampling.
         */
-        I = 0.5f * cosf(mod->modAngle);
-        Q = -0.5f * sinf(mod->modAngle);
+        I = cosf(mod->modAngle);
+        Q = -sinf(mod->modAngle);
 
         /*
             Now do the RDFT_MOD_FILTER_DECIMATION times decimation from RDFT_MOD_SHAPE_SAMPLE_RATE. This means 4x decimation
@@ -230,8 +230,6 @@ static float PskModulate(struct PskMod *mod, float phase)
 
     return s;
 }
-
-#include <stdio.h>
 
 /**
  * @brief Build pulse shaping table
@@ -310,6 +308,7 @@ Status RdftModInit(uint32_t sampleRate, struct RdftMod **rdftMod)
 
     mod->samplesPerSymbol = samplesPerSymbol;
     mod->decimation = decimation;
+    mod->shift = (float)samplesPerSymbol / (float)RDFT_SC_COUNT;
 
     float *circularBuffers = RdftModBuildShapingTable(mod);
 
@@ -328,7 +327,7 @@ Status RdftModInit(uint32_t sampleRate, struct RdftMod **rdftMod)
         //read pointer always at the beginning
         mod->mod[i].tail = 0;
         //write pointer shifted accordingly to the subcarrier number
-        mod->mod[i].head = (size_t)roundf((float)i * (float)samplesPerSymbol / (float)RDFT_SC_COUNT);
+        mod->mod[i].head = (size_t)roundf((float)i * mod->shift);
     }
 
 leave:
@@ -354,9 +353,7 @@ bool RdftModulate(struct RdftMod *mod, const size_t *symbol, float *s)
             mod->mod[k].tail = 0;   
     }
 
-    *s = sample;
-
-    //*s *= (1.f / (float)RDFT_SC_COUNT);
+    *s = sample * (float)mod->decimation;
 
     if(++mod->sampleIndex == mod->samplesPerSymbol)
     {
@@ -385,14 +382,33 @@ bool RdftFinishModulation(struct RdftMod *mod, float *s)
  
     }
 
-    *s = sample;
+    *s = sample * (float)mod->decimation;
 
-    //*s *= (1.f / (float)RDFT_SC_COUNT);
-
-    if(++mod->sampleIndex == mod->samplesPerSymbol)
+    if(++mod->sampleIndex == (mod->samplesPerSymbol - (size_t)mod->shift))
     {
         mod->sampleIndex = 0;
         return true;
     }
     return false;    
+}
+
+size_t RdftModDelay(const struct RdftMod *mod)
+{
+    if(nullptr == mod)
+        return 0;
+    if(5 == mod->decimation)
+        return RDFT_FILTER_DELAY_11025;
+    else if(10 == mod->decimation)
+        return RDFT_FILTER_DELAY_22050;
+    else if(20 == mod->decimation)
+        return RDFT_FILTER_DELAY_44100;
+    else
+        return 0;
+}
+
+size_t RdftModSamplesPerSymbol(const struct RdftMod *mod)
+{
+    if(nullptr == mod)
+        return 0;
+    return mod->samplesPerSymbol;
 }

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 #include "config.h"
 
 #define PACKED __attribute__ ((packed))
@@ -61,20 +62,21 @@ struct WavData
 struct WavFile
 {
     FILE* f; /**< C file handle */
-    void *header; /**< Wave header buffer */
+    struct WavHeader *header;
+    struct WavFmt *fmt;
+    struct WavFact *fact;
+    struct WavData *data;
     enum WavType type; /**< Wave file type */
     enum WavOperation dir; /**< Write or read */
-    size_t samplesWritten; /**< Number of samples written */
     int16_t *pcm; /**< PCM conversion buffer */
+    size_t samplesTotal; /**< Number of samples written or available in the file */
+    size_t dataPosition; /**< Position of the first sample */
 };
 
 Status WavOpen(const char *path, enum WavOperation dir, enum WavType type, uint32_t sampleRate, struct WavFile **wf)
 {
+    Status status = OK;
     struct WavFile *w = nullptr;
-    struct WavHeader *header = nullptr;
-    struct WavFmt *fmt = nullptr;
-    struct WavFact *fact = nullptr;
-    struct WavData *data = nullptr;
 
     if(nullptr == wf)
         return BAD_PARAMETER;
@@ -85,70 +87,232 @@ Status WavOpen(const char *path, enum WavOperation dir, enum WavType type, uint3
 
     w->f = fopen(path, (WAV_READ == dir) ? "rb" : "wb+");
     if(nullptr == w->f)
+    {
+        printf("Cannot open %s\n", path);
         return LIBC_ERROR;
+    }
     
     w->header = malloc(WAVE_FLOAT_HEADER_SIZE);
     if(nullptr == w->header)
     {
-        fclose(w->f);
-        free(w);
-        return NO_RESOURCES;
+        status = NO_RESOURCES;
+        goto error;
     }
-    
+    memset(w->header, 0, WAVE_FLOAT_HEADER_SIZE);
+
+    w->type = type;
+    w->dir = dir;
+
+    w->fmt = (struct WavFmt*)(w->header + 1);
+
+    if(WAV_WRITE == dir)
+    {
+        if(WAV_FLOAT == type)
+            w->fact = (struct WavFact*)(w->fmt + 1);
+        else
+            w->fact = (struct WavFact*)((uintptr_t)w->fmt + sizeof(*w->fmt) - 2);
+        w->data = (struct WavData*)(w->fact + 1);
+
+        memcpy(w->header->riff, WAVE_RIFF_ID, 4);
+        memcpy(w->header->wave, WAVE_WAVE_ID, 4);
+        
+        memcpy(w->fmt->id, WAVE_FMT_ID, 4);
+        w->fmt->size = (WAV_FLOAT == type) ? 18 : 16;
+        w->fmt->format = (WAV_FLOAT == type) ? WAVE_FORMAT_IEEE_FLOAT : WAVE_FORMAT_PCM;
+        w->fmt->channels = 1;
+        w->fmt->sampleRate = sampleRate;
+        w->fmt->bitsPerSample = (WAV_FLOAT == type) ? 32 : 16;
+        w->fmt->dataRate = sampleRate * w->fmt->bitsPerSample / 8;
+        w->fmt->align = w->fmt->bitsPerSample / 8;
+
+        //non-PCM only below
+        w->fmt->extensionSize = 0;
+
+        memcpy(w->fact->id, WAVE_FACT_ID, 4);
+        w->fact->size = 4;
+
+        memcpy(w->data->id, WAVE_DATA_ID, 4);
+
+        if(0 != fseek(w->f, (WAV_FLOAT == w->type) ? WAVE_FLOAT_HEADER_SIZE : WAVE_PCM_HEADER_SIZE, SEEK_SET))
+        {
+            status = LIBC_ERROR;
+            goto error;
+        }
+    }
+    else //if(WAV_READ == dir)
+    {
+        struct
+        {
+            char id[4];
+            uint32_t size;
+        } buf;
+        bool fmtFound = false;
+
+        w->data = (struct WavData*)(w->fmt + 1);
+
+        if(sizeof(*w->header) != fread(w->header, 1, sizeof(*w->header), w->f))
+        {
+            if(feof(w->f))
+                printf("File is too short.\n");
+            status = BAD_FORMAT;
+            goto error;
+        }
+
+        if(memcmp(w->header->riff, WAVE_RIFF_ID, sizeof(w->header->riff))
+            || memcmp(w->header->wave, WAVE_WAVE_ID, sizeof(w->header->wave)))
+        {
+            printf("File is not a WAVE file - bad header.\n");
+            status = BAD_FORMAT;
+            goto error;
+        }
+
+        while(1)
+        {
+            if(sizeof(buf) != fread(&buf, 1, sizeof(buf), w->f))
+            {
+                printf("File is too short.\n");
+                status = BAD_FORMAT;
+                goto error;
+            }
+
+            if(!memcmp(buf.id, WAVE_FMT_ID, sizeof(buf.id)))
+            {
+                //fmt chunk must be at least 16 bytes long, but can have extensions, too
+                if(buf.size < 16)
+                {
+                    printf("File is broken.\n");
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+                if(16 != fread(&w->fmt->format, 1, 16, w->f))
+                {
+                    printf("File is broken.\n");
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+
+                if((WAVE_FORMAT_PCM != w->fmt->format) && (WAVE_FORMAT_IEEE_FLOAT != w->fmt->format))
+                {
+                    printf("WAVE format 0x%"PRIX16" not supported.\n", w->fmt->format);
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+
+                type = (WAVE_FORMAT_PCM == w->fmt->format) ? WAV_PCM : WAV_FLOAT;
+                w->type = type;
+
+                if(1 != w->fmt->channels)
+                {
+                    printf("Unsupported number of channels (%"PRIu16").\n", w->fmt->channels);
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+
+                if((WAVE_FORMAT_PCM == w->fmt->format) && (16 != w->fmt->bitsPerSample))
+                {
+                    printf("%"PRIu16" bits per sample are not supported for the PCM format.\n", w->fmt->bitsPerSample);
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+                else if((WAVE_FORMAT_IEEE_FLOAT == w->fmt->format) && (32 != w->fmt->bitsPerSample))
+                {
+                    printf("%"PRIu16" bits per sample are not supported for the IEEE float format.\n", w->fmt->bitsPerSample);
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+
+                if(buf.size != 16)
+                {
+                    if(fseek(w->f, buf.size - 16, SEEK_CUR))
+                    {
+                        status = LIBC_ERROR;
+                        goto error;
+                    }
+                }
+
+                fmtFound = true;
+            }
+            else if(!memcmp(buf.id, WAVE_DATA_ID, sizeof(buf.id)))
+            {
+                if(0 == buf.size)
+                {
+                    printf("WAVE file has no samples.\n");
+                    status = BAD_FORMAT;
+                    goto error;
+                }
+
+                size_t start = ftell(w->f);
+                if((size_t)(-1) == start)
+                {
+                    status = LIBC_ERROR;
+                    goto error;
+                }
+
+                if(fseek(w->f, 0, SEEK_END))
+                {
+                    status = LIBC_ERROR;
+                    goto error;
+                }
+
+                size_t end = ftell(w->f);
+                if((size_t)(-1) == end)
+                {
+                    status = LIBC_ERROR;
+                    goto error;
+                }
+
+                if(fseek(w->f, start, SEEK_SET))
+                {
+                    status = LIBC_ERROR;
+                    goto error;
+                }
+
+                w->dataPosition = start;
+                w->samplesTotal = (end - start) / (w->fmt->channels * w->fmt->bitsPerSample / 8);
+                if(buf.size != (end - start))
+                {
+                    printf("Number of data bytes do not match: expected %"PRIu32", calculated %"PRIu64".\n",
+                        buf.size, (uint64_t)(end - start));
+                }
+
+                w->data->size = buf.size;
+                break;
+            }
+            else if(fseek(w->f, buf.size, SEEK_CUR))
+            {
+                status = LIBC_ERROR;
+                goto error;
+            }
+        }
+
+        if(!fmtFound)
+        {
+            printf("\"fmt\" chunk not found in WAVE file.\n");
+            status = BAD_FORMAT;
+            goto error;
+        }
+    }
+
     if(WAV_PCM == type)
     {
         w->pcm = malloc(sizeof(*w->pcm) * SAMPLE_BUFFER_SIZE);
         if(nullptr == w->pcm)
         {
-            fclose(w->f);
-            free(w->header);
-            free(w);
-            return NO_RESOURCES;
+            status = NO_RESOURCES;
+            goto error;
         }
-    }
-
-    w->type = type;
-    w->dir = dir;
-
-    header = w->header;
-    fmt = (struct WavFmt*)(header + 1);
-    if(WAV_FLOAT == type)
-        fact = (struct WavFact*)(fmt + 1);
-    else
-        fact = (struct WavFact*)((uintptr_t)fmt + sizeof(*fmt) - 2);
-    data = (struct WavData*)(fact + 1);
-
-    memcpy(header->riff, WAVE_RIFF_ID, 4);
-    memcpy(header->wave, WAVE_WAVE_ID, 4);
-    
-    memcpy(fmt->id, WAVE_FMT_ID, 4);
-    fmt->size = (WAV_FLOAT == type) ? 18 : 16;
-    fmt->format = (WAV_FLOAT == type) ? WAVE_FORMAT_IEEE_FLOAT : WAVE_FORMAT_PCM;
-    fmt->channels = 1;
-    fmt->sampleRate = sampleRate;
-    fmt->bitsPerSample = (WAV_FLOAT == type) ? 32 : 16;
-    fmt->dataRate = sampleRate * fmt->bitsPerSample / 8;
-    fmt->align = fmt->bitsPerSample / 8;
-
-    //non-PCM only below
-    fmt->extensionSize = 0;
-
-    memcpy(fact->id, WAVE_FACT_ID, 4);
-    fact->size = 4;
-
-    memcpy(data->id, WAVE_DATA_ID, 4);
-
-    if(0 != fseek(w->f, (WAV_FLOAT == w->type) ? WAVE_FLOAT_HEADER_SIZE : WAVE_PCM_HEADER_SIZE, SEEK_SET))
-    {
-        free(w->header);
-        fclose(w->f);
-        free(w);
-        return LIBC_ERROR;
     }
 
     *wf = w;
 
     return OK;
+
+error:
+    fclose(w->f);
+    free(w->header);
+    free(w->pcm);
+    free(w);
+    return status;
 }
 
 Status WavWrite(struct WavFile *w, const float *restrict data, size_t size)
@@ -156,7 +320,7 @@ Status WavWrite(struct WavFile *w, const float *restrict data, size_t size)
     if(nullptr == w)
         return BAD_PARAMETER;
 
-    if(WAV_READ == w->dir)
+    if(WAV_WRITE != w->dir)
         return BAD_PARAMETER;
 
     size_t written = 0;
@@ -167,47 +331,121 @@ Status WavWrite(struct WavFile *w, const float *restrict data, size_t size)
     }
     else
     {
-        for(size_t i = 0; i < size; i++)
-            w->pcm[i] = data[i] * (float)INT16_MAX;
+        size_t s = 0;
+        while(s != size)
+        {
+            size_t chunkSize = ((size - s) > SAMPLE_BUFFER_SIZE) ? SAMPLE_BUFFER_SIZE : (size - s);
 
-        written = fwrite(w->pcm, sizeof(w->pcm[0]), size, w->f);
+            for(size_t i = 0; i < chunkSize; i++)
+                w->pcm[i] = data[s + i] * (float)INT16_MAX;
+
+            written += fwrite(w->pcm, sizeof(w->pcm[0]), chunkSize, w->f);
+            s += chunkSize;
+        }
     }
-    w->samplesWritten += written;
+    w->samplesTotal += written;
     if(written < size)
         return LIBC_ERROR;
 
     return OK;
 }
 
+Status WavRead(struct WavFile *w, float *restrict data, size_t requestedSize, size_t *actualSize)
+{
+    if(nullptr == w)
+        return BAD_PARAMETER;
+        
+    if(WAV_READ != w->dir)
+        return BAD_PARAMETER;
+
+    if(feof(w->f))
+    {
+        *actualSize = 0;
+        return OK;
+    }
+
+    if(WAV_FLOAT == w->type)
+    {
+        *actualSize = fread(data, sizeof(float), requestedSize, w->f);
+        if((*actualSize != requestedSize) && ferror(w->f))
+            return LIBC_ERROR;
+    }
+    else
+    {
+        size_t read = 0;
+        size_t s = 0;
+        while(read != requestedSize)
+        {
+            size_t chunkSize = ((requestedSize - read) > SAMPLE_BUFFER_SIZE) ? SAMPLE_BUFFER_SIZE : (requestedSize - read);
+
+            s = fread(w->pcm, sizeof(int16_t), chunkSize, w->f);
+            if((s != chunkSize) && ferror(w->f))
+                return LIBC_ERROR;
+
+            for(size_t i = 0; i < s; i++)
+                data[read + i] = (float)w->pcm[i] * (1.f / (float)INT16_MAX);
+
+            read += s;
+
+            if(feof(w->f))
+                break;
+        }
+
+        *actualSize = read;
+    }
+
+    return OK;
+}
+
 Status WavClose(struct WavFile *w)
 {
-    struct WavHeader *header = nullptr;
-    struct WavFmt *fmt = nullptr;
-    struct WavFact *fact = nullptr;
-    struct WavData *wdata = nullptr;
-
     if(nullptr == w)
         return BAD_PARAMETER;
 
-    header = w->header;
-    fmt = (struct WavFmt*)(header + 1);
-    if(WAV_FLOAT == w->type)
-        fact = (struct WavFact*)(fmt + 1);
-    else
-        fact = (struct WavFact*)((uintptr_t)fmt + sizeof(*fmt) - 2);
-    wdata = (struct WavData*)(fact + 1);
+    if(WAV_WRITE == w->dir)
+    {   
+        w->data->size = (w->fmt->bitsPerSample / 8) * w->samplesTotal;
+        w->fact->samplesPerChannel = w->samplesTotal;
+        w->header->size = 4 + 26 + 12 + 8 + (w->fmt->bitsPerSample / 8) * w->samplesTotal;
 
-    wdata->size = (fmt->bitsPerSample / 8) * w->samplesWritten;
-    fact->samplesPerChannel = w->samplesWritten;
-    header->size = 4 + 26 + 12 + 8 + (fmt->bitsPerSample / 8) * w->samplesWritten;
+        rewind(w->f);
+        fwrite(w->header, 1, (WAV_FLOAT == w->type) ? WAVE_FLOAT_HEADER_SIZE : WAVE_PCM_HEADER_SIZE, w->f);
+        
+        fflush(w->f);
+    }
 
-    rewind(w->f);
-    fwrite(w->header, 1, (WAV_FLOAT == w->type) ? WAVE_FLOAT_HEADER_SIZE : WAVE_PCM_HEADER_SIZE, w->f);
-
-    fflush(w->f);
     fclose(w->f);
     free(w->header);
     free(w->pcm);
     free(w);
     return OK;
+}
+
+Status WavSeek(struct WavFile *w, size_t position)
+{
+    if(nullptr == w)
+        return BAD_PARAMETER;
+    if(WAV_READ != w->dir)
+        return BAD_PARAMETER;
+
+    if(fseek(w->f, w->dataPosition + position * (w->fmt->channels * w->fmt->bitsPerSample / 8), SEEK_SET))
+    {
+        if(ferror(w->f))
+            return LIBC_ERROR;
+    }
+    return OK;
+}
+
+uint32_t WavGetSampleRate(const struct WavFile *w)
+{
+    if(nullptr == w)
+        return 0;
+    return w->fmt->sampleRate;
+}
+
+size_t WavGetTotalSamples(const struct WavFile *w)
+{
+    if(nullptr == w)
+        return 0;
+    return w->samplesTotal;
 }

@@ -32,4 +32,6 @@ constexpr size_t SAMPLE_BUFFER_SIZE = 0x100000; /**< Sample buffer size */
 constexpr uint32_t DEFAULT_SAMPLE_RATE = 11025; /**< Default sample rate (Hz) */
 constexpr char DEFAULT_OUTPUT_NAME[] = "out.wav"; /**< Default encoded (output) file name */
 
+extern int DebugLevel; /**< Global debug level */
+
 #endif

@@ -8,6 +8,10 @@
 #include <stdio.h>
 #include <inttypes.h>
 
+constexpr float RDFT_L3C_FREQUENCIES[10] = {690.f, 779.f, 881.f, 994.f, 1153.f, 1270.f, 1436.f, 1618.f, 1831.f, 2070.f};
+constexpr float RDFT_T3C_FREQUENCIES[10] = {680.f, 925.f, 1110.f, 1332.f, 1500.f, 1651.f, 1781.f, 1895.f, 2000.f, 2090.f};
+constexpr float RDFT_L3C_T3C_DURATION = 0.60517006802f; 
+
 static Status RdftEncodeInner(struct CFecRS *rs, const size_t in[RDFT_INNER_DATA_SIZE], size_t out[RDFT_INNER_BLOCK_SIZE])
 {
     DATA_TYPE d[RDFT_INNER_BLOCK_SIZE] = {0};
@@ -29,7 +33,8 @@ static Status RdftEncodeInner(struct CFecRS *rs, const size_t in[RDFT_INNER_DATA
     return OK;
 }
 
-Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy redundancy, enum WavType outType, const char *outFile)
+Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy redundancy, bool skipL3cT3c, 
+    enum WavType outType, const char *outFile)
 {
     Status status = OK;
     FILE *f = nullptr; //file handle
@@ -50,6 +55,9 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
     size_t symbols[RDFT_SC_COUNT] = {0}; //vector of encoded data symbols to be modulated
     float sum = 0.f; //sum of samples
     float sum2 = 0.f; //sum of square of samples
+    size_t delay = 0; //internal modulator delay
+    size_t samplesPerSymbol = 0; //output samples per symbol
+    size_t dropped = 0; //number of dropped sampled required to overcome modulator delay
 
     if(redundancy > RDFT_REDUNDANCY_40)
         return BAD_PARAMETER;
@@ -126,6 +134,9 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
     if(OK != status)
         goto leave;
 
+    delay = RdftModDelay(mod);
+    samplesPerSymbol = RdftModSamplesPerSymbol(mod);
+
     if(CFEC_OK != RsInit(RDFT_OUTER_BLOCK_SIZE, RDFT_OUTER_BLOCK_SIZE - RDFT_OUTER_DATA_SIZE[redundancy], 
         RDFT_OUTER_FCR, RDFT_OUTER_PRIMITIVE, &rsOuter))
     {
@@ -140,24 +151,51 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
         goto leave;
     }
 
+    if(!skipL3cT3c)
+    {
+        //write "start recording" leader
+        for(float t = 0.f; t < RDFT_L3C_T3C_DURATION; t += (1.f / (float)sampleRate))
+        {
+            samples[sampleIndex] = 0.f;
+            for(size_t k = 0; k < sizeof(RDFT_L3C_FREQUENCIES) / sizeof(RDFT_L3C_FREQUENCIES[0]); k++)
+            {
+                samples[sampleIndex] += cosf(fmodf(F_2PI * RDFT_L3C_FREQUENCIES[k] * t, F_2PI));
+            }
+            samples[sampleIndex] *= 2.f / (float)(sizeof(RDFT_L3C_FREQUENCIES) / sizeof(RDFT_L3C_FREQUENCIES[0]));
+            if(SAMPLE_BUFFER_SIZE == ++sampleIndex)
+            {
+                if(SAMPLE_BUFFER_SIZE != fwrite(samples, sizeof(*samples), SAMPLE_BUFFER_SIZE, tmp))
+                {
+                    status = LIBC_ERROR;
+                    goto leave;
+                }
+                totalSamples += SAMPLE_BUFFER_SIZE;
+                sampleIndex = 0;
+            }
+        }
+    }
+
     //write leader symbols, which are not coded
     for(size_t i = 0; i < RDFT_LEADER_LENGTH; /* increment only after full symbol has been transmitted*/ )
     {
         if(RdftModulate(mod, RdftLeaderSymbol, &samples[sampleIndex]))
             ++i;
 
-        sum += samples[sampleIndex];
-        sum2 += (samples[sampleIndex] * samples[sampleIndex]);
-
-        if(SAMPLE_BUFFER_SIZE == ++sampleIndex)
+        if(dropped++ > delay)
         {
-            if(SAMPLE_BUFFER_SIZE != fwrite(samples, sizeof(*samples), SAMPLE_BUFFER_SIZE, tmp))
+            sum += samples[sampleIndex];
+            sum2 += (samples[sampleIndex] * samples[sampleIndex]);
+
+            if(SAMPLE_BUFFER_SIZE == ++sampleIndex)
             {
-                status = LIBC_ERROR;
-                goto leave;
+                if(SAMPLE_BUFFER_SIZE != fwrite(samples, sizeof(*samples), SAMPLE_BUFFER_SIZE, tmp))
+                {
+                    status = LIBC_ERROR;
+                    goto leave;
+                }
+                totalSamples += SAMPLE_BUFFER_SIZE;
+                sampleIndex = 0;
             }
-            totalSamples += SAMPLE_BUFFER_SIZE;
-            sampleIndex = 0;
         }
     }
 
@@ -322,7 +360,8 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
     }
 
     //write trailer symbols, which are not coded
-    for(size_t i = 0; i < RDFT_TRAILER_LENGTH; /* increment only after full symbol has been transmitted*/ )
+    //include modulator delay so we don't lose the symbols that are still being processed
+    for(size_t i = 0; i < RDFT_TRAILER_LENGTH + (size_t)ceilf((float)delay / (float)samplesPerSymbol); /* increment only after full symbol has been transmitted*/ )
     {
         if(RdftModulate(mod, RdftLeaderSymbol, &samples[sampleIndex]))
             ++i;
@@ -363,6 +402,30 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
             break;
     }
 
+    if(!skipL3cT3c)
+    {
+        //write "stop recording" trailer
+        for(float t = 0.f; t < RDFT_L3C_T3C_DURATION; t += (1.f / (float)sampleRate))
+        {
+            samples[sampleIndex] = 0.f;
+            for(size_t k = 0; k < sizeof(RDFT_T3C_FREQUENCIES) / sizeof(RDFT_T3C_FREQUENCIES[0]); k++)
+            {
+                samples[sampleIndex] += cosf(fmodf(F_2PI * RDFT_T3C_FREQUENCIES[k] * t, F_2PI));
+            }
+            samples[sampleIndex] *= 2.f / (float)(sizeof(RDFT_T3C_FREQUENCIES) / sizeof(RDFT_T3C_FREQUENCIES[0]));
+            if(SAMPLE_BUFFER_SIZE == ++sampleIndex)
+            {
+                if(SAMPLE_BUFFER_SIZE != fwrite(samples, sizeof(*samples), SAMPLE_BUFFER_SIZE, tmp))
+                {
+                    status = LIBC_ERROR;
+                    goto leave;
+                }
+                totalSamples += SAMPLE_BUFFER_SIZE;
+                sampleIndex = 0;
+            }
+        }
+    }
+
     if(0 != sampleIndex)
     {
         if(sampleIndex != fwrite(samples, sizeof(*samples), sampleIndex, tmp))
@@ -377,7 +440,7 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
 
     float mean = sum / (float)totalSamples; //mean sample value
     float clipping = 2.17f * sqrtf(sum2 / (float)totalSamples - mean * mean); //clipping factor from standard deviation
-    float gain = 1.f / clipping; //gain to make signal full scale
+    float gain = 0.5f / clipping; //gain to make signal half full scale, as in original RDFT
     size_t samplesRead = 0; //samples read from the temporary file
 
     printf("Clipping factor is %f.\n", (double)clipping);

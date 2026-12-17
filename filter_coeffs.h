@@ -1,6 +1,8 @@
 #ifndef FILTER_COEFFS_H_
 #define FILTER_COEFFS_H_
 
+#define FILTER_DELAY(coeffs) ((sizeof(coeffs) / sizeof(coeffs[0]) - 1) / 2)
+
 /**
  * @brief 4x decimation filter for 2205->551.25 Hz
  * 
@@ -29,6 +31,7 @@ static const float RdftDownFilter2205_551[19] =
     -6.10050026e-03f,
     -1.07396241e-05f,
 };
+
 
 /**
  * @brief Final subcarrier filter coefficients
@@ -286,5 +289,9 @@ static const float RdftUpFilter2205_11025[29] =
     0.000500307f,
     -0.000115773f
 };
+
+constexpr size_t RDFT_FILTER_DELAY_11025 = 5 * FILTER_DELAY(RdftDownFilter2205_551) + 20 * FILTER_DELAY(RdftFilter551) + 5 * FILTER_DELAY(RdftUpFilter551_2205) + FILTER_DELAY(RdftUpFilter2205_11025);
+constexpr size_t RDFT_FILTER_DELAY_22050 = 10 * FILTER_DELAY(RdftDownFilter2205_551) + 40 * FILTER_DELAY(RdftFilter551) + 10 * FILTER_DELAY(RdftUpFilter551_2205) + FILTER_DELAY(RdftUpFilter2205_22050);
+constexpr size_t RDFT_FILTER_DELAY_44100 = 20 * FILTER_DELAY(RdftDownFilter2205_551) + 80 * FILTER_DELAY(RdftFilter551) + 20 * FILTER_DELAY(RdftUpFilter551_2205) + FILTER_DELAY(RdftUpFilter2205_44100);
 
 #endif

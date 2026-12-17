@@ -36,4 +36,18 @@ bool RdftModulate(struct RdftMod *mod, const size_t *symbol, float *s);
  */
 bool RdftFinishModulation(struct RdftMod *mod, float *s);
 
+/**
+ * @brief Get RDFT modulator delay
+ * @param *mod RDFT modulator instance
+ * @return Delay in output samples due to internal processing
+ */
+size_t RdftModDelay(const struct RdftMod *mod);
+
+/**
+ * @brief Get RDFT modulator samples per symbol
+ * @param *mod RDFT modulator instance
+ * @return Number of output samples per symbol
+ */
+size_t RdftModSamplesPerSymbol(const struct RdftMod *mod);
+
 #endif

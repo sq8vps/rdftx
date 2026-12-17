@@ -7,11 +7,13 @@
 
 typedef enum Status
 {
-    OK = 0,
-    BAD_PARAMETER = 1,
-    NO_RESOURCES = 2,
-    LIBC_ERROR = 3,
-    CFEC_ERROR = 4,
+    OK = 0, /**< Operation successful */
+    BAD_PARAMETER = 1, /**< Function call parameter is incorrect */
+    NO_RESOURCES = 2, /**< Not enough resources available (e.g., out of memory) */
+    LIBC_ERROR = 3, /**< C library function call returned an error */
+    CFEC_ERROR = 4, /**< CFEC library call returned an error */
+    BAD_FORMAT = 5, /**< File has bad format or is corrupted */
+    RX_FAILED = 6, /**< RDFT reception failed */
 } Status;
 
 enum RdftRedundancy

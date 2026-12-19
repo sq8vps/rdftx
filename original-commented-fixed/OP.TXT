@@ -1,0 +1,174 @@
+//---------------------------------------------------------------------------
+// 2002 Sep. 06 addition of chirp and two tone signals corrected  Barry Sanderson
+//---------------------------------------------------------------------------
+//                                                              cah - 8/27/02
+//---------------------------------------------------------------------------
+
+                    Transmit Side Manual Execution Procedure
+
+You can execute the three transmit side programs from the command line prompt
+as described below.
+
+The example used below is for the case of an original file named 'b2s_in.bin'
+using 40% redundancy in the outer code, with the final result being the file
+named "f2w_out.wav".
+
+//---------------------------------------------------------------------------
+
+bin2sym
+
+The "bin2sym" program requires two parameters:
+
+  First:  filename of binary file to be transferred  (string)    ('b2s_in.bin')
+  Second: a code for the amount of redundancy        (integer #) (10, 20, 40, or 70)
+          to be used in the outer level code
+          (must be one of: 10, 20, 40, or 70)
+
+The output is written to stdout.
+
+The output consists of a list of 32 bit unsigned integers output to stdout and
+the file 'b2s_out.sym'. Each integer represents one symbol.
+
+
+The command for the example would be: 
+
+  bin2sym b2s_in.bin 40                                         (tmp1 -> 'b2s_out.sym')
+
+
+//---------------------------------------------------------------------------
+  
+modpm
+
+The "modpm" program requires two parameters:
+
+  First:  filename of input symbol file         (string)        (tmp1 -> 'b2s_out.sym')
+  Second: output floating point file name       (string)        (tmp2 -> 'mod_out.flt')
+        
+The output file consists of a sequence of 32 bit floating point values.
+
+The standard deviation of the sample values is written to stdout
+        and to the file "mp_tmp.sd"
+The clipping level is written to the file 'mp_tmp.cl'
+The scale factor is written to the file   'mp_tmp.sc'
+
+
+The command for the example would be: 
+
+  modpm b2s_out.sym mod_out.flt                                 (tmp3 -> mp_tmp.sd)
+
+
+//---------------------------------------------------------------------------
+    clipping level and scale factor calculation
+//---------------------------------------------------------------------------
+
+    From the contents of the file "mp_tmp.sd", get the value of the standard
+    deviation of the sample values.
+
+//---------------------------------------------------------------------------
+
+    For the case of the clipping level set to 2.17 standard deviations, calculate
+    the value of the clipping parameter to supply to the "flt2wav" program by the
+    following equation.
+
+      clipping_level = 2.17 * std_dev_of_sample_values
+
+      (2.17 is hardcoded in modpm.exe, another value may be calculated and put
+       into the file 'mp_tmp.cl')
+
+//---------------------------------------------------------------------------
+  
+    Calculate the value of the scale factor to supply to the "flt2wav" 
+    program by the following equation. 
+
+      scale_factor = 16383/clipping_level
+
+      (16383 is hardcoded in modpm.exe, another value may be calculated and put
+       into the file 'mp_tmp.sc')
+
+//---------------------------------------------------------------------------
+  
+    concatenate with ancillary data
+
+    To produce a file that contains the "2-tone" signal and the "chirp" signal 
+    before the phase modulated signal, execute the following command. 
+
+      Linux:    cat 2tone.flt chirp.flt mod_out.flt > f2w_in.flt
+
+      DOS:      COPY /B 2TONE-03.FLT /B +CHIRP3B.FLT /B +MOD_OUT.FLT f2w_in.flt
+
+//---------------------------------------------------------------------------
+  
+flt2wav
+
+The "flt2wav" program requires 4 parameters:
+
+  First:  filename of input floating point file (string)        ('f2w_in.flt')
+  Second: filename of output wav file           (string)        ('f2w_out.wav')
+
+  Third:  clipping level                        (fp #)          (file 'mp_tmp.cl' or command line arg
+  Fourth: scale factor                          (fp #)          (file 'mp_tmp.sc' or command line arg
+
+The standard deviation is read from the file 'mp_tmp.sd'
+
+The clipping level is read from the file 'mp_tmp.cl' or the invocation line argument
+The scale factor is read from the file 'mp_tmp.sf' or the invocation line argument
+
+If the mp_tmp.?? files exist, the command line arguments are ignored.
+
+
+The command for the example would be: 
+
+  flt2wav f2w_in.flt f2w_out.wav <clipping_level> <scale_factor>
+
+  
+where the actual numbers may be supplied for "clipping_level" and "scale_factor"
+either by editing mp_tmp.?? or from the command line. 
+
+//---------------------------------------------------------------------------
+
+remove temporary files
+
+To remove all of the temporary files created by the above steps, execute the
+following commands. 
+
+  Linux:        rm lo[0-7].flt pm[0-7].flt tmp[1234]
+
+  DOS:          del lo?.flt  ('modcln.bat')
+                del pm?.flt
+
+  
+//---------------------------------------------------------------------------
+
+  file renaming
+        
+  tmp1 (bin2sym input)   -> b2s_out.sym
+  tmp2 (bin2sym output)  -> mod_out.flt
+  tmp3 (stdout of modpm) -> mp_tmp.sd
+  tmp4 (flt2wav input)   -> f2w_in.flt
+  file.xyz.w13.wav       -> f2w_out.wav
+
+
+
+
+//---------------------------------------------------------------------------
+
+  receive
+  
+//---------------------------------------------------------------------------
+
+wav2bin
+
+The "wav2bin" program requires 1 parameter:
+
+  First:    filename for input floating point file  (string)        ('f2w_in.flt')
+
+There are 3 optional parameters:
+
+  Second:   debug level                             (number 0-100)  default value is 1
+  Third:    mode                                    (number)        default value is 0
+  Fourth:   clock frequency                         (number)        default value is 11025.0
+
+
+The command for the example would be: 
+
+  wav2bin f2w_out.wav

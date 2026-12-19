@@ -1,0 +1,72 @@
+//---------------------------------------------------------------------------
+//                                                              cah - 8/27/02
+//---------------------------------------------------------------------------
+
+  File renaming from Linux to make stuff easier to handle under DOS
+
+pm8a-demod-decode6q.c   -> Wyman.c      -> wav2bin.c    "wav to binary",
+                                                        "demodulator program"
+
+bin2sym307pm8a.c                        -> bin2sym.c    "binary to symbol"
+mod-pm8a.c                              -> modpm.c      "modulator program"
+flt-clip-scale-wav.c    -> flt-clip.c   -> flt2wav.c    "float to wav"
+decode2.c                               -> decode.c     "inner decoding"
+decode2.c                               -> decode.h
+dcom-tf.c                               -> filter.c     "filters"
+dcom-tf.c                               -> filter.h
+dfft3f.c                                -> fft.c        "FFT"
+dfft3f.c                                -> fft.h
+rs8-4.h                                 -> reedsol.c    "Reed-Solomon code"
+
+code1_def.h             -> code1_de.h   -> code_def.h   "outer decode defines"
+code2-we.h                              -> code_we.h    "inner code
+code2-vectors-bias.h    -> code2-ve.h   -> code_vec.h   "inner code vectors w/bias"
+code2.h                                 -> code.h       "inner code"
+dcom.h                                                  "digital communication"
+dcom-t.h                                -> dcom_t.h
+exfun-t.h                               -> decode.h     "external function prototypes"
+                                        -> fft.h
+                                        -> filter.h
+                                        -> exfun_t.h
+gf307-inva.h                            -> gf_307.h     "Galois Field inversion/seed"
+mode_def.h                                              "mode related defines"
+mode-id-vectors-bias.h                  -> mode_id.h
+pm8a-frame.h            -> pm8a-fra.h   -> frame.h      "codeblock frame defines"
+pm8a-ref-spec2.h        -> pm8a-ref.h   -> ref_spec.h   "
+rs306-xxx-rgm.h                         -> rs_306.h     "Reed-Solomon Matrix"
+rs8-4.h                                 -> reedsol.h    "Reed-Solomon variables"
+rs8-4.h                                 -> rd_sl_p.h    "Reed-Solomon functions"
+
+sym_code.h
+sym_def.h
+                                        -> Wcommon.h    "Wyman common defines"
+
+//---------------------------------------------------------------------------
+
+  Build info:
+
+  links:
+
+    (RX)  wav2bin.exe:    wav2bin.obj   filter.obj   fft.obj    decode.obj   reedsol.c
+
+
+    (TX)  bin2sym.exe:    bin2sym.obj   reedsol.obj
+
+          modpm.exe:      modpm.obj     filter.obj
+
+          flt2wav.exe:    flt2wav.obj
+
+//---------------------------------------------------------------------------
+
+  Transmit Process Executable Files
+
+  bin2sym.exe
+  modpm.exe
+  flt2wav.exe
+
+
+//---------------------------------------------------------------------------
+
+  Receive Process Executable File
+
+  wav2bin.exe

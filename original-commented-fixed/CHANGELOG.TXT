@@ -1,0 +1,120 @@
+**********************************************************************
+2003 Oct 02  Barry Sanderson
+
+FILES: src/diffs/{bin2sym,modpm,flt2wav,wav2bin}-01.diff
+  	Added the above files to document changes made subsequent to those
+  documented below.
+----------------------------------------------------------------------
+**********************************************************************
+2003 Sep 29  Barry Sanderson
+
+FILE: HD-T.BAT
+  	Removed the 3 second 2-tone signal and the chirp signal from the
+  default case.
+  	Added L3C.FLT and T3C.FLT to both the default and alternative
+  cases.
+
+FILE: README.TXT
+  	Changed the name of the subdirectory containing the documentation
+  to W32-DOC
+
+FILE: src/makefile.lin
+  	Added OS_LINUX to the list of defined preprocessor symbols
+
+FILE: W32-DOC/INDEX.HTM
+  	Revised the documentation
+
+FILE: W32-DOC/GCC-ERR.HTM
+  	Revised the documentation
+
+FILE: W32-DOC/1K.HTM
+  	Revised the documentation
+
+FILE: W32-DOC/PM8A-OUT.HTM
+  	Revised the documentation
+----------------------------------------------------------------------
+**********************************************************************
+2003 Aug 25  Barry Sanderson
+
+FILE: wav2bin.c
+	Introduced a limit on the number of bad blocks that will allow
+  decoding to continue.  Used error message 28 to indicate when decoding
+  is aborted due to this limit (which was set to 5) being exceeded.
+----------------------------------------------------------------------
+*********************************************************************
+2003 Aug 24  Barry Sanderson
+
+FILE: wav2bin.c
+	Transferred changes listed below from Linux version 1.3.0 of the
+  program to this file.
+
+	Increased search range for trailer to -250 Hz - +250 Hz.
+	Fixed calculation of frequency offset of trailer (exidxW[]).
+	Changed to new model of linear drift for local oscillator.
+	Limited lead_x[0].sidx to be >= 0.
+	Fixed initialization condition for pv[lo].
+	Sorted some erased symbols, based on distance from a legal value.
+	Added saving of distances for symbols needing 3 subcarrier values
+  changed in order to match a legal value.
+	Changed threshold for framing sequence cross-correlation good/bad
+  discrimination.
+	Added limits on standard deviation of demodulated values for
+  acceptance of a good framing sequence.
+	Added second stage of frequency offset drift compensation.
+	Added compensation for frequency offset drift.
+
+	Removed: some commented out code; 'fnok'.
+	Added: printf of copyright statement and warranty disclaimer. 
+	Changed logic on use of default file name for decoded file.
+  Now the default file name is used if the first block fails to decode
+  properly.
+	Updated verstr[].
+	Made the initialization of 'ilc' independent of value of 'dbgl'.
+ 
+	Restored lsi_centerW back to 47 (from 46).
+	Added MCWIL for maximum code word index limit, and set its value to
+  261 (previously 260 was used).
+	Added 2002, and 2003 to copyright statement.
+
+	Fixed limit on index when searching for leader for the case of a
+  single code block with 3 second 2 tone signal and chirp signal.
+	Changed calculations used to determine best framing sequence for
+  the case of only two framing sequences (only one code block).
+	Removed "Hamming window and" from message identifying program used.
+	Removed code for "Rectangular window and ..." message.
+
+	Changed criterion for detection of end of file (for the file being
+  transfered) for the case of unsuccessful decoding of the first block.
+	Introduced ermsg2, to send error message to stderr without changing
+  the value of ilc.
+	Introduced a version string in the print out of the program name.
+
+	Minor version number changed to 02
+	Error message 27 updated 
+----------------------------------------------------------------------
+**********************************************************************
+2003 Jun 30  Barry Sanderson
+
+FILE: modpm.c
+  	version changed to 2.02
+	Added printf of copyright statement and warranty disclaimer. 
+	Updated copyright date.
+
+FILE: flt2wav.c
+  	version changed to 2.02
+	Added: printf of copyright statement and warranty disclaimer.
+	Changed error messages written to stdout so that they are now written
+  to stderr.
+
+FILE: bin2sym.c
+  	version changed to 2.02
+	Copyright date updated.
+	Changed so that input file name can now be a
+  path name, with just the base name being encoded in the output of this
+  program; any leading directory names are removed from what is to be
+  sent as the file name. If the compiler preprocessor symbol "PATH_DELIM_BACK"
+  is defined, then the '\' character will be used as the path separator
+  character; else, if the preprocessor symbol "PATH_DELIM_COLON" is
+  defined, then the ':' character will be used as the path separator character;
+  otherwise, the '/' character will be used as the path separator character.
+----------------------------------------------------------------------

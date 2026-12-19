@@ -1,0 +1,219 @@
+  <html><head><title>Example of DebugLevel=32 stdout of WAV2BIN Program</title>
+  </head>
+  <body>
+  <h1>Example DebugLevel=32 stdout of WAV2BIN Program</h1>
+  <pre>
+
+wav2bin version 2003Aug25
+Copyright (C) 2003 Barry Sanderson, Carl A. Harcourt
+There is ABSOLUTELY NO WARRANTY  for wav2bin.
+wav2bin is covered by the the GNU General Public License.
+The file "COPYING.TXT" states the conditions under which you may legally:
+copy, modify, or distribute wav2bin.
+
+
+Wav To Binary Conversion Program - R 02.02
+
+  Using Debug Level = 32
+
+For data file: VK3LM13-pm8a.wav
+	using version 2003Aug25 of wav2bin program
+
+Sample index  ---------- leader --------------------
+              <a href="#r53">r53 val</a>    offset (Hz)     freq. scale   mode index
+   21714     621.1188      -25.96            0.999434       0
+
+Sample index  ---------- trailer --------------------
+              r53 val    offset (Hz)     freq. scale   mode index
+  254003     50.9470      -24.70            0.998732       0
+	<a href="#cppb">clock periods per block</a> is:  27915.810
+Expecting to find   9 framing sequences
+ Starting search at index   1647
+<a href="#Ris">Results of initial search for framing sequences</a>
+  sub-carrier  offset   min product
+     0        2186         0.22053
+     1        2197         0.14106
+     2        2197         0.13397
+     3        2189          0.2748
+     4        2224        0.032801
+     5        2235         0.61021
+     6        2237         0.49675
+     7        2253        0.094091
+<a href="#Bmp">Best min product found</a> is:  0.0023234, using an offset of  -6
+        Now using  27909.811 <a href="#cppb">clock periods per block</a>
+Starting pass number 2 through the demodulator.
+	clock periods per block is:  27909.817
+   234898 demodulated values calculated.  End of message at index   230642
+Expecting to find   9 framing sequences
+ Starting search at index   1695
+Results of initial search for framing sequences
+  sub-carrier  offset   min product
+     0        2162        0.043155
+     1        2165        0.044665
+     2        2172       0.0075117
+     3        2177        0.047967
+     4        2194       0.0022932
+     5        2209        0.056549
+     6        2215        0.080854
+     7        2231        0.044823
+Best min product found is:   0.002113, using an offset of   1
+        Now using  27910.816 clock periods per block
+Good cases => 1,  Bad cases => 0
+ framing --------- sub-carrier index----------
+  index   0    1    2    3    4    5    6    7
+     0    1    1    1    1    1    1    1    1  
+     1    1    0    1    1    1    1    1    1  
+     2    1    0    1    1    1    0    1    0  
+     3    1    1    1    1    1    1    1    0  
+     4    1    1    1    1    1    0    0    0  
+     5    1    0    1    1    1    1    0    0  
+     6    0    1    1    0    1    1    1    0  
+     7    1    1    1    0    1    1    0    1  
+     8    1    0    0    1    1    1    1    1  
+<a href="#Rbf">Results of best fit straight lines through better points</a>
+  sub-carrier    offset         slope
+     0       3862.054          27908.09
+     1         3869.8           27908.1
+     2       3871.917           27908.6
+     3       3872.128          27911.13
+     4       3888.956          27909.82
+     5       3911.283           27907.1
+     6       3922.479          27906.56
+     7        3924.67          27909.52
+        Now using     27908.54 clock periods per block
+<a href=#Fsp>Framing Sequence Positions</a>
+ framing   --------------------- sub-carrier index------------------
+  index    0       1       2       3       4       5       6       7
+     0    3869    3872    3873    3878    3888    3925    3921    3923  
+     1   31762   31778   31778   31786   31795   31809   31822   31836  
+     2   59684   59687   59684   59693   59715   59728   59742   59742  
+     3   87566   87594   87600   87602   87618   87626   87643   87650  
+     4  115517  115495  115512  115511  115530  115545  115557  115559  
+     5  143394  143412  143415  143422  143431  143436  143465  143467  
+     6  171313  171325  171330  171323  171350  171357  171371  171376  
+     7  199222  199225  199224  199232  199265  199276  199282  199292  
+     8  227125  227138  227140  227169  227162  227163  227167  227200  
+<a href=#Fso>Framing Sequence Offsets</a>
+framing ------------------------- sub-carrier index ---------------------------
+ index      0       1        2        3        4        5        6        7
+    0     0.088    0.062   -0.032    0.027    0.050    0.137    0.037   -0.023 
+    1    -0.080    0.000   -0.054   -0.044   -0.060   -0.035   -0.035   -0.133 
+    2     0.115    0.000    0.303    0.071    0.156    0.000    0.081    0.000 
+    3     0.020    0.189    0.238    0.062    0.124    0.131    0.186    0.000 
+    4     0.107    0.149    0.106    0.188    0.198    0.000    0.000    0.000 
+    5     0.015    0.000   -0.121   -0.068   -0.010   -0.004    0.000    0.000 
+    6     0.000   -0.251   -0.158    0.000   -0.105   -0.109   -0.069    0.000 
+    7    -0.062   -0.048   -0.025    0.000   -0.055   -0.056    0.000   -0.046 
+    8    -0.041    0.000    0.000    0.040    0.021    0.037   -0.072   -0.081 
+
+<a href=#Ecm>Error Correction Mode Determination Weights</a>
+  Mode Index    Weights
+      0         0.3574
+      1         5.2015
+      2         0.0000
+      3         0.0960
+
+<a href="EC-FMT.HTM">Block inner  |      outer code      | outer   |       inner code</a>
+  #   code   |       erasures       | code    |         changes
+      changes|1st   2nd   3rd   4th | changes |    0   1   2   3   4
+----  ------ |---   ---   ---   --- |   ---   |  --- --- --- --- ---
+  0     345     0h    0s    1t    6f      2  ||   60 151  88   6   0   +
+  1     345     0h    0s    5t    5f      5  ||   59 144  93   5   0   +
+  2     298     1h    0s    5t    7f      6  ||   86 137  70   7   0   +
+  3     425     2h    0s    9t   24f     16  ||   25 139 107  24   0   +
+  4     434     3h    0s   15t   30f     23  ||   17 138 103  30   0   +
+  5     437     2h    0s   11t   34f     15  ||   23 137  99  34   0   +
+  6     432     3h    1s    6t   30f     18  ||   19 152  95  30   0   +
+  7     247     0h    0s    1t    1f      2  ||  107 150  47   1   0   +
+
+Decoded result is file: robot-vk3lm-x2hs.png
+
+  0 bad blocks detected, out of   8 total blocks.
+  </pre>
+  <hr>
+  <h1>Explanations of Some of the Above Parameters</h1>
+
+  <a name="r53"></a>
+  <h2>r53</h2
+  <p>This number is a measure of the quality of fit between the actual
+    leader data, and the "ideal" leader data.  The larger this number is, the
+    better the fit.</p>
+
+  <a name="cppb"></a>
+  <h2>clock periods per block</h2>
+      <p>This is the number of receiver clock periods per block, based on the
+       slope of the least squares best fit straight line to the measured vs.
+       ideal frequencies of the leader subcarriers.</p>
+  
+  <a name="Ris"></a>
+  <h2>Results of initial search for framing sequences</h2>
+  <ul>
+  <li>subcarrier
+    <p>This is an index identifying which subcarrier the data are for.</p>
+  <li>offset
+    <p>This is the number of sample periods, from the reference point, to
+       the beginning of the first framing sequence.</p>
+  <li>min product
+    <p>This is the smallest product of mean_squared_errors and standard_deviation
+     (of mean squared errors) for all of the framing sequences across all of
+     the "offset" values tried.</p>
+  </ul>
+  <p>The smaller the "min product" the better.</p>
+
+  <a name="Bmp"></a>
+  <h2>Best min product found</h2>
+  <p>After searching a range of "clock periods per block", around the previous
+     estimate, this number is the best found.  It was found using the number
+     listed as the "offset" as an offset to the previous estimate of the 
+     number of clock periods per block.</p>
+     <p>The next line of output states the updated value of the number of
+  	clock periods per block, which will be the same as before, if the
+  	offset is 0.</p>
+
+  <a name="Rbf"></a>
+  <h2>Results of best fit straight lines through better points</h2>
+  <ul>
+  <p>These numbers result from fitting a straight line, for each subcarrier,
+     through the points corresponding to "1" in the "immediately proceeding
+     table.</p>
+  <li>subcarrier
+    <p>This is an index identifying which subcarrier the data are for.</p>
+  <li>offset
+    <p>This is the number of sample periods, from the reference point, to
+       the beginning of the first framing sequence.</p>
+  <li>slope
+    <p>This is the final estimate for the number of clock periods per block,
+  	based on the data for the respective subcarrier.</p>
+  </ul>
+  <p>The final estimate for the number of clock periods per block is listed
+     at the bottom of this table.</p>
+
+<a name="Fsp"></a>
+<h2>Framing Sequence Positions</h2>
+  <p>This table gives the offset into the files of demodulated values for
+  each of the framing sequences.</p>
+
+
+<a name="Fso"></a>
+<h2>Framing Sequence Offsets</h2>
+  <p>This table gives the offset, in phase change units, of all of the
+  framing sequences that have been determined to be good enough to use.  One
+  phase change unit corresponds to a frequency offset of about 14.4 Hz. 
+  Values of 0.000 in this table indicate that the corresponding framing
+  sequence was not good enough to use.</p>
+
+  <a name="Ecm"></a>
+  <h2>Error Correction Mode Determination Weights</h2>
+  <ul>
+  <li>Mode Index
+    <p>This number indicates which of the 4 possible levels of redundancy
+  	in the outer code the "weight" is for.</p>
+  <li>Weights
+    <p>This is the sum of 1/(distance_from_closest) for each of the 12
+  	mode id symbols.</p>
+  </ul>
+  <p>The mode with the largest weight is used in the decoding process.</p> 
+  <hr>
+  2003 September 29
+  <hr>
+  </body></html>

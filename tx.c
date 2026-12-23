@@ -1,5 +1,5 @@
 #include "wav.h"
-#include "mod.h"
+#include "modem.h"
 #include "config.h"
 #include "cfec/rs.h"
 #include "map.h"
@@ -42,7 +42,7 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
     size_t fileSize = 0; //file size
     FILE *tmp = nullptr; //temporary float file handle
     struct WavFile *wav = nullptr; //Wave file output handle
-    struct RdftMod *mod = nullptr; //RDFT modulator handle
+    struct RdftModem *mod = nullptr; //RDFT modulator handle
     struct CFecRS *rsOuter = nullptr, *rsInner = nullptr; //Outer and inner RS encoders
     DATA_TYPE *block = nullptr; //code block buffer
     size_t index = 0; //code block index
@@ -130,12 +130,12 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
     if(OK != status)
         goto leave;
 
-    status = RdftModInit(sampleRate, &mod);
+    status = RdftModemInit(sampleRate, 1.f, 0.f, 0.f, &mod);
     if(OK != status)
         goto leave;
 
-    delay = RdftModDelay(mod);
-    samplesPerSymbol = RdftModSamplesPerSymbol(mod);
+    delay = RdftModemDelay(mod, true);
+    samplesPerSymbol = RdftModemSamplesPerSymbol(mod);
 
     if(CFEC_OK != RsInit(RDFT_OUTER_BLOCK_SIZE, RDFT_OUTER_BLOCK_SIZE - RDFT_OUTER_DATA_SIZE[redundancy], 
         RDFT_OUTER_FCR, RDFT_OUTER_PRIMITIVE, &rsOuter))
@@ -290,7 +290,7 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
 
                 while(1)
                 {
-                    bool leave = RdftModulate(mod, symbols, &samples[sampleIndex]);
+                    bool finish = RdftModulate(mod, symbols, &samples[sampleIndex]);
                     sum += samples[sampleIndex];
                     sum2 += (samples[sampleIndex] * samples[sampleIndex]);
 
@@ -305,7 +305,7 @@ Status RdftEncode(const char *inFile, uint32_t sampleRate, enum RdftRedundancy r
                         sampleIndex = 0;
                     }
 
-                    if(leave)
+                    if(finish)
                         break;
                 }
             }
@@ -479,7 +479,7 @@ leave:
     WavClose(wav);
     fclose(f);
     fclose(tmp);
-    RdftModDestroy(mod);
+    RdftModemDestroy(mod);
 
     printf("RDFT modulation done.\n");
     return status;

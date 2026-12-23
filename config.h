@@ -12,6 +12,7 @@ constexpr size_t RDFT_PHASE_COUNT = 9; /**< Number of phases in PSK */
 constexpr float RDFT_PHASE_STEP = 0.73945418221f; /**< PSK phase step between adjacent constellation points (rad).
 This was somehow chosen by the original designers. I don't know what it is not just 2*pi/RDFT_PHASE_COUNT.
 It applies to a case when there are 90 samples per symbol. */
+constexpr float RDFT_MOD_BETA_FACTOR = 1.f / 3.f; /**< Modulator raised cosine windowing beta factor */
 constexpr float RDFT_INITIAL_PHASE[RDFT_SC_COUNT] = {0.f, 3.14159265359f, 0.f, 0.f, 1.57079632679f, 0.f, 3.14159265359f, 0.f}; /**< Initial phases for subcarriers */
 constexpr size_t RDFT_OUTER_BLOCK_SIZE = 306; /**< Number of block symbols for the outer code */
 constexpr size_t RDFT_OUTER_DATA_SIZE[4] = {274, 242, 178, 92}; /**< Number of data symbols in block depending on redundancy */

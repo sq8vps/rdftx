@@ -56,7 +56,7 @@ void DftForward(const float *restrict in, float *restrict outR, float *restrict 
  * @param *y Pattern buffer of size \a size
  * @param size Size of \a y buffer
  * @param range Range of \a x buffer shifts to look for the highest correlation
- * @param *best Index of the \a x position with highest correlation
+ * @param *best Index of the \a x position with highest correlation - set to \a nullptr if not needed
  * @return Highest (in terms of absolute value) correlation coefficient
  */
 float CrossCorrelation(const float *restrict x, const float *restrict y, size_t size, size_t range, size_t *best);
@@ -75,12 +75,30 @@ size_t FindLocalMaxima(const float *in, const size_t *ref, size_t count, size_t 
 
 /**
  * @brief Find linear fit (y=ax+b) for a set of points
- * @param x Vector of \a x values
- * @param y Vector of \a y values
+ * @param *x Vector of \a x values
+ * @param *y Vector of \a y values
  * @param size Number of points = size of \a x and \a y
  * @param *a Output \a a coefficient for y=ax+b
  * @param *b Output \a b coefficient for y=ax+b
  */
 void FindLinearFit(const float *restrict x, const float *restrict y, size_t size, float *a, float *b);
+
+/**
+ * @brief Calculate mean squared error
+ * @param *observed Vector of observed values
+ * @param *predicted Vector of predicted values
+ * @param size Length of the input vectors
+ * @return Mean squared error
+ */
+float MeanSquaredError(const float *restrict observed, const float *restrict predicted, size_t size);
+
+/**
+ * @brief Calculate average (and standard deviation)
+ * @param *x Input vector of values
+ * @param size Number of elements in vector \a x
+ * @param *stdDev Where to output the standard deviation - set to \a nullptr if not needed
+ * @return Average of vector \a x
+ */
+float AverageAndStandardDeviation(const float *restrict x, size_t size, float *stdDev);
 
 #endif

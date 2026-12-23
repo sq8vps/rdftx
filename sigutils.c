@@ -172,7 +172,8 @@ float CrossCorrelation(const float *restrict x, const float *restrict y, size_t 
         if(fabsf(pearson) > fabsf(maxc))
         {
             maxc = pearson;
-            *best = k;
+            if(nullptr != best)
+                *best = k;
         }
     }
 
@@ -231,4 +232,38 @@ void FindLinearFit(const float *restrict x, const float *restrict y, size_t size
 
     *a = (n * sumxy - sumx * sumy) / (n * sumx2 - sumx * sumx);
     *b = sumy / n - *a * sumx / n;
+}
+
+float MeanSquaredError(const float *restrict observed, const float *restrict target, size_t size)
+{
+    float sum = 0.f;
+    for(size_t i = 0; i < size; i++)
+    {
+        sum += (observed[i] - target[i]) * (observed[i] - target[i]);
+    }
+
+    return sum / (float)size;
+}
+
+float AverageAndStandardDeviation(const float *restrict x, size_t size, float *stdDev)
+{
+    float average = 0.f;
+    for(size_t i = 0; i < size; i++)
+    {
+        average += x[i];
+    }
+
+    average *= 1.f / (float)size;
+
+    if(nullptr != stdDev)
+    {
+        float sum = 0.f;
+        for(size_t i = 0; i < size; i++)
+        {
+            sum += (x[i] - average) * (x[i] - average);
+        }
+        *stdDev = sqrtf(sum / (float)(size - 1));
+    }
+
+    return average;
 }

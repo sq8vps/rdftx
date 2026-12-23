@@ -2503,8 +2503,6 @@ DEMOD:
                 // calculate product of mean and standard deviation, leaving out largest value, if num_frsq > 2
                 /*
                 Calculate the mean value "sumx", but remove the largest value if we have more than 2 frame sequences.
-                I don't really understand the point of removing a single largest distance result, where we could have
-                multiple other big results that would increase the overall metric.
                 */
                 sumx  = sumx - (num_frsq > nfmin ? frsqmse1[frsqmse1i] : 0);
                 sumx  = sumx/(float)(num_frsq - (num_frsq > nfmin ? 1 : 0));
@@ -2526,6 +2524,8 @@ DEMOD:
                 acum0d = (double)(sumx)* sqrt((double)(sumx2/(double)(num_frsq- (num_frsq > nfmin ? 2 : 1) )));
                 /*
                 Store the parameters of the frame sequence sample offset "si" with the smallest distance metric.
+
+                Looks like only the mean square error is utilized, and the standard deviation and average is not used later.
                 */
                 if (si == dmd_fidx)
                 {

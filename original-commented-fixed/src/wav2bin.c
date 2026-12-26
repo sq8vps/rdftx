@@ -1422,7 +1422,7 @@ void    ermsg2(int ern)
 
 //---------------------------------------------------------------------------
 
-char *argvv[] = {"wav2bin.exe", "..\\..\\rdftx\\build\\out.wav", NULL};
+char *argvv[] = {"wav2bin", "../../../build/out.wav", NULL};
 
 int main (int argc, char *argv[], char *env[])
 {
@@ -2665,6 +2665,11 @@ DEMOD:
 
             My understanding is that the frame position should already be recovered when we do the "frame sequence search".
             Maybe the clocks-per-block adjustment breaks this and it is beneficial to do this again.
+
+            I don't really understand why it is calculated like this. The correlation is OK for adjusting the timing,
+            as it doesn't care about the offset or scaling. But the comparison of just the correlation factor
+            and the standard deviation does not seem to be enough, because the offset (mean value) is not compared,
+            so the resulting decoded phase may be completely different than what is needed.
             */
             acum0 = xcor4c (&pm_frame[0], &dif7n[bfridx][fridxadj[bfridx][j]-frosftr2],
                              PM_FRAME_LENGTH, 2*frosftr2 +1, &ki, &frame_ave, &frame_sd);

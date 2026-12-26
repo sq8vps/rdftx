@@ -234,15 +234,31 @@ void FindLinearFit(const float *restrict x, const float *restrict y, size_t size
     *b = sumy / n - *a * sumx / n;
 }
 
-float MeanSquaredError(const float *restrict observed, const float *restrict target, size_t size)
+float MeanSquaredError(const float *restrict observed, const float *restrict target, size_t size, bool normalized)
 {
     float sum = 0.f;
+    float avg = 0.f;
     for(size_t i = 0; i < size; i++)
     {
         sum += (observed[i] - target[i]) * (observed[i] - target[i]);
+        avg += target[i];
     }
 
-    return sum / (float)size;
+    avg /= (float)size;
+
+    if(normalized)
+    {
+        float scale = 0.f;
+        for(size_t i = 0; i < size; i++)
+        {
+            scale += (target[i] - avg) * (target[i] - avg);
+        }
+        return sum / scale;
+    }
+    else
+    {
+        return sum / (float)size;
+    }
 }
 
 float AverageAndStandardDeviation(const float *restrict x, size_t size, float *stdDev)

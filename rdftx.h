@@ -14,6 +14,7 @@ typedef enum Status
     CFEC_ERROR = 4, /**< CFEC library call returned an error */
     BAD_FORMAT = 5, /**< File has bad format or is corrupted */
     RX_FAILED = 6, /**< RDFT reception failed */
+    BLOCK_UNCORRECTABLE = 7, /**< Block is uncorrectable - special code */
 } Status;
 
 enum RdftRedundancy
@@ -23,6 +24,10 @@ enum RdftRedundancy
     RDFT_REDUNDANCY_40 = 2, /**< 40% redundancy */
     RDFT_REDUNDANCY_70 = 3, /**< 70% redundancy */
 };
+
+constexpr size_t RDFT_REDUNDANCY_MODES = 4; /**< Number of RDFT modes */
+
+constexpr size_t RDFT_REDUNDANCY_PERCENT[RDFT_REDUNDANCY_MODES] = {10, 20, 40, 70};
 
 constexpr float F_PI = ((float)M_PI);
 constexpr float F_2PI = ((float)(M_PI + M_PI));

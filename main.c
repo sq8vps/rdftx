@@ -2,6 +2,7 @@
 #include "rx.h"
 
 int DebugLevel = 1;
+bool AllowPartialDecoding = true;
 
 int main(int argc, char **argv)
 {

@@ -84,13 +84,14 @@ size_t FindLocalMaxima(const float *in, const size_t *ref, size_t count, size_t 
 void FindLinearFit(const float *restrict x, const float *restrict y, size_t size, float *a, float *b);
 
 /**
- * @brief Calculate mean squared error
+ * @brief Calculate (normalized) mean squared error
  * @param *observed Vector of observed values
  * @param *predicted Vector of predicted values
  * @param size Length of the input vectors
- * @return Mean squared error
+ * @param normalized \a false for absolute output, \a true for normalized output
+ * @return (Normalized) Mean squared error
  */
-float MeanSquaredError(const float *restrict observed, const float *restrict predicted, size_t size);
+float MeanSquaredError(const float *restrict observed, const float *restrict predicted, size_t size, bool normalized);
 
 /**
  * @brief Calculate average (and standard deviation)
@@ -100,5 +101,7 @@ float MeanSquaredError(const float *restrict observed, const float *restrict pre
  * @return Average of vector \a x
  */
 float AverageAndStandardDeviation(const float *restrict x, size_t size, float *stdDev);
+
+#define MIN(a, b) ((a) <= (b) ? (a) : (b))
 
 #endif

@@ -45,6 +45,7 @@ bool RdftFinishModulation(struct RdftModem *mod, float *s);
  * @param *mod RDFT modem instance
  * @param sample Input signal sample
  * @param *phase Table of \a RDFT_SC_COUNT elements to be filled with the demodulated phases (rad)
+ * @note This function performs a raw demodulation, sample by sample
  */
 void RdftDemodulate(struct RdftModem *mod, float sample, float *phase);
 
